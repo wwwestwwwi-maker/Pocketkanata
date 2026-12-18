@@ -2,38 +2,42 @@ import SwiftUI
 
 struct ContentView: View {
     @EnvironmentObject var game: GameState
-    @StateObject private var konata = KonataScene()
+    @StateObject private var home = HomeScene()
 
     @State private var sheet: SheetKind?
     @State private var activeGame: MiniGame?
     @State private var speech = "Привет! Потыкай в меня 😸"
     @State private var speechToken = 0
+    @State private var fade: Double = 0
+    @State private var busy = false
 
     enum SheetKind: String, Identifiable {
-        case feed, shop, games
+        case feed, shop, games, settings
         var id: String { rawValue }
     }
 
-    private let tapLines = ["Попю~!", "Хи-хи!", "Ня?", "Не щекочи!", "Давай поиграем!", "Пора за корнетом 🥐", "Ещё-ещё!", "Мне нравится 😸"]
+    private let tapLines = ["Попю~!", "Хи-хи!", "Ня?", "Не щекочи!", "Давай поиграем!", "Хочу тортик 🍰", "Ещё-ещё!", "Мне нравится 😸"]
 
     var body: some View {
         ZStack {
-            BackgroundView(id: game.background).ignoresSafeArea()
-            KonataSceneView(konata: konata, onTap: handleTap).ignoresSafeArea()
-            if game.isSleeping {
-                Color.black.opacity(0.4).ignoresSafeArea().allowsHitTesting(false)
-            }
+            Color(red: 1, green: 0.9, blue: 0.95).ignoresSafeArea()
+            HomeSceneView(home: home, onTap: handleTap).ignoresSafeArea()
+
             VStack(spacing: 10) {
                 topBar
                 statsPanel
                 speechBubble
                 Spacer()
-                actionBar
+                dock
             }
             .padding(.horizontal, 14)
-            .padding(.bottom, 8)
+            .padding(.bottom, 6)
+
+            Color(red: 1, green: 0.86, blue: 0.93)
+                .ignoresSafeArea()
+                .opacity(fade)
+                .allowsHitTesting(fade > 0.01)
         }
-        .animation(.easeInOut(duration: 0.5), value: game.isSleeping)
         .sheet(item: $sheet) { kind in
             switch kind {
             case .feed:
@@ -42,82 +46,125 @@ struct ContentView: View {
                 ShopView(onClose: { sheet = nil }).environmentObject(game)
             case .games:
                 GamesMenuView(onPick: startGame, onClose: { sheet = nil })
+            case .settings:
+                SettingsView(onClose: { sheet = nil }).environmentObject(game)
             }
         }
         .fullScreenCover(item: $activeGame) { g in
-            GameHost(game: g,
-                     onFinish: { coins in finishGame(coins) },
-                     onClose: { activeGame = nil })
+            GameHost(kind: g, onFinish: { coins in finishGame(coins) }, onClose: { activeGame = nil })
         }
         .onAppear { syncScene() }
         .onChange(of: game.isSleeping) { on in
-            konata.setSleeping(on)
-            if !on { say("Доброе утро! ☀️") }
+            if on {
+                go(.bedroom) { home.setSleeping(true) }
+                MusicPlayer.shared.setVolume(0.18)
+            } else {
+                go(.living) { home.setSleeping(false) }
+                MusicPlayer.shared.setVolume(0.35)
+                say("Доброе утро! ☀️")
+            }
         }
-        .onChange(of: game.mood) { konata.setMood($0) }
-        .onChange(of: game.outfit) { konata.applyOutfit($0) }
-        .onChange(of: game.accessories) { konata.setAccessories($0) }
+        .onChange(of: game.mood) { home.character.setMood($0) }
+        .onChange(of: game.outfit) { home.character.applyOutfit($0) }
+        .onChange(of: game.accessories) { home.character.setAccessories($0) }
+        .onChange(of: game.background) { home.setTheme($0) }
+        .onChange(of: game.musicOn) { on in
+            if on { MusicPlayer.shared.start() } else { MusicPlayer.shared.stop() }
+        }
+        .onChange(of: game.sfxOn) { SoundPlayer.shared.enabled = $0 }
+        .onChange(of: game.notifOn) { _ in game.save() }
     }
 
     // MARK: Pieces
 
     private var topBar: some View {
-        HStack {
-            Text("Pocket ★ Konata")
-                .font(.system(size: 22, weight: .heavy, design: .rounded))
-                .foregroundColor(Color(red: 0.9, green: 0.2, blue: 0.45))
+        HStack(spacing: 10) {
+            HStack(spacing: 8) {
+                Image(systemName: "heart.fill").foregroundColor(Theme.pink)
+                Text(Brand.girl)
+                    .font(.system(size: 18, weight: .heavy, design: .rounded))
+                    .foregroundColor(Theme.ink)
+            }
+            .padding(.horizontal, 14).padding(.vertical, 8)
+            .glass(18)
             Spacer()
-            Text("🪙 \(game.coins)")
-                .font(.system(size: 18, weight: .bold, design: .rounded))
-                .padding(.horizontal, 12)
-                .padding(.vertical, 6)
-                .background(Color.white.opacity(0.85))
-                .clipShape(Capsule())
+            HUDChip(symbol: "star.circle.fill", text: "\(game.coins)")
+            Button(action: { sheet = .settings }) {
+                Image(systemName: "gearshape.fill")
+                    .font(.system(size: 17, weight: .bold))
+                    .foregroundColor(Theme.ink)
+                    .frame(width: 38, height: 38)
+                    .glass(19)
+            }
+            .buttonStyle(PressStyle())
         }
         .padding(.top, 4)
     }
 
     private var statsPanel: some View {
-        HStack(spacing: 12) {
-            StatBar(icon: "🍙", value: game.satiety, color: .orange)
-            StatBar(icon: "😴", value: game.energy, color: .blue)
-            StatBar(icon: "🫧", value: game.hygiene, color: .teal)
-            StatBar(icon: "🎮", value: game.fun, color: .pink)
+        HStack(spacing: 0) {
+            StatRing(symbol: "fork.knife", value: game.satiety, color: .orange).frame(maxWidth: .infinity)
+            StatRing(symbol: "moon.zzz.fill", value: game.energy, color: .blue).frame(maxWidth: .infinity)
+            StatRing(symbol: "drop.fill", value: game.hygiene, color: .teal).frame(maxWidth: .infinity)
+            StatRing(symbol: "face.smiling.fill", value: game.fun, color: Theme.pink).frame(maxWidth: .infinity)
         }
-        .padding(10)
-        .background(Color.white.opacity(0.7))
-        .cornerRadius(16)
+        .padding(.vertical, 10)
+        .glass(26)
     }
 
     private var speechBubble: some View {
         Text(speech)
-            .font(.system(size: 16, weight: .semibold, design: .rounded))
+            .font(.system(size: 16, weight: .bold, design: .rounded))
+            .foregroundColor(Theme.ink)
             .multilineTextAlignment(.center)
-            .padding(.horizontal, 16)
-            .padding(.vertical, 8)
-            .background(Color.white.opacity(0.9))
-            .cornerRadius(18)
+            .padding(.horizontal, 18).padding(.vertical, 9)
+            .glass(20)
     }
 
-    private var actionBar: some View {
-        HStack(spacing: 8) {
-            ActionButton(emoji: "🍙", title: "Кормить") { sheet = .feed }
-            ActionButton(emoji: "🛁", title: "Мыть") { wash() }
-            ActionButton(emoji: game.isSleeping ? "☀️" : "🛏️", title: game.isSleeping ? "Будить" : "Спать") { sleepTapped() }
-            ActionButton(emoji: "🎮", title: "Играть") { play() }
-            ActionButton(emoji: "🛍️", title: "Магазин") { sheet = .shop }
+    private var dock: some View {
+        HStack(spacing: 4) {
+            DockButton(symbol: "fork.knife", title: "Кормить", colors: [.orange, Color(red: 1, green: 0.5, blue: 0.3)]) { feedTapped() }
+            DockButton(symbol: "drop.fill", title: "Мыть", colors: [.cyan, .blue]) { wash() }
+            DockButton(symbol: game.isSleeping ? "sun.max.fill" : "moon.zzz.fill",
+                       title: game.isSleeping ? "Будить" : "Спать",
+                       colors: [Theme.lav, Color(red: 0.4, green: 0.35, blue: 0.85)]) { sleepTapped() }
+            DockButton(symbol: "gamecontroller.fill", title: "Играть", colors: [Theme.pink, Color(red: 0.9, green: 0.25, blue: 0.5)]) { play() }
+            DockButton(symbol: "bag.fill", title: "Магазин", colors: [.green, .mint]) { sheet = .shop }
+        }
+        .padding(.horizontal, 8)
+        .padding(.vertical, 12)
+        .glass(30)
+        .opacity(busy ? 0.55 : 1)
+        .allowsHitTesting(!busy)
+    }
+
+    // MARK: Transitions
+
+    private func go(_ place: Place, mid: (() -> Void)? = nil) {
+        withAnimation(.easeIn(duration: 0.3)) { fade = 1 }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+            home.setPlace(place)
+            mid?()
+            withAnimation(.easeOut(duration: 0.4)) { fade = 0 }
         }
     }
 
-    // MARK: Logic
-
     private func syncScene() {
-        konata.applyOutfit(game.outfit)
-        konata.setAccessories(game.accessories)
-        konata.setMood(game.mood)
-        if game.isSleeping { konata.setSleeping(true) }
+        home.setTheme(game.background)
+        home.character.applyOutfit(game.outfit)
+        home.character.setAccessories(game.accessories)
+        home.character.setMood(game.mood)
+        SoundPlayer.shared.enabled = game.sfxOn
+        if game.musicOn { MusicPlayer.shared.start() }
+        if game.isSleeping {
+            home.setPlace(.bedroom)
+            home.setSleeping(true)
+            MusicPlayer.shared.setVolume(0.18, fade: 0)
+        }
         speech = game.statusLine
     }
+
+    // MARK: Logic
 
     private func say(_ text: String) {
         speech = text
@@ -133,28 +180,34 @@ struct ContentView: View {
         if game.isSleeping {
             _ = game.setSleeping(false)
             say("Ещё пять минуточек... 🥱")
-            konata.tap()
             return
         }
-        konata.tap()
+        home.character.tap()
         say(tapLines.randomElement() ?? "Попю~!")
+    }
+
+    private func feedTapped() {
+        if game.isSleeping { say("Тсс... она спит 💤"); return }
+        sheet = .feed
     }
 
     private func feed(_ item: Item) {
         sheet = nil
         if game.isSleeping { say("Тсс... она спит 💤"); return }
-        if game.feed(item) {
-            konata.eat(emoji: item.emoji)
-            say("Ням-ням! \(item.emoji)")
-        } else {
-            say("Не хочу, я не голодная!")
+        guard game.feed(item) else { say("Не хочу, я не голодная!"); return }
+        busy = true
+        go(.kitchen) {
+            home.beginMeal(PropKind.forItem(item.id)) {
+                say("Ням-ням! Вкуснотища 😋")
+                go(.living) { busy = false }
+            }
         }
     }
 
     private func wash() {
         if game.isSleeping { say("Тсс... она спит 💤"); return }
         if game.wash() {
-            konata.wash()
+            home.character.wash()
             say("Буль-буль! 🫧")
         } else {
             say("Я и так чистая!")
@@ -185,56 +238,7 @@ struct ContentView: View {
     private func finishGame(_ coins: Int) {
         activeGame = nil
         game.finishGame(coins: coins)
-        konata.celebrate()
-        say("Ура! +\(coins) 🪙")
-    }
-}
-
-// MARK: - Small views
-
-struct StatBar: View {
-    let icon: String
-    let value: Double
-    let color: Color
-
-    var body: some View {
-        VStack(spacing: 4) {
-            Text(icon).font(.system(size: 20))
-            GeometryReader { g in
-                ZStack(alignment: .leading) {
-                    Capsule().fill(Color.gray.opacity(0.25))
-                    Capsule()
-                        .fill(value < 0.2 ? Color.red : color)
-                        .frame(width: g.size.width * CGFloat(max(0.03, value)))
-                }
-            }
-            .frame(height: 9)
-        }
-        .frame(maxWidth: .infinity)
-    }
-}
-
-struct ActionButton: View {
-    let emoji: String
-    let title: String
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            VStack(spacing: 2) {
-                Text(emoji).font(.system(size: 28))
-                Text(title)
-                    .font(.system(size: 11, weight: .bold, design: .rounded))
-                    .foregroundColor(.white)
-            }
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 10)
-            .background(
-                LinearGradient(colors: [Color(red: 1.0, green: 0.45, blue: 0.62), Color(red: 0.9, green: 0.25, blue: 0.5)],
-                               startPoint: .top, endPoint: .bottom)
-            )
-            .cornerRadius(16)
-            .shadow(color: Color.black.opacity(0.15), radius: 3, y: 2)
-        }
+        home.character.celebrate()
+        say("Ура! +\(coins) монет ⭐️")
     }
 }

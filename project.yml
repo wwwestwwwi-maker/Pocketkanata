@@ -1,46 +1,38 @@
-
-name: PocketKonata
-
+name: PocketYumi
 options:
-  bundleIdPrefix: com.pocketkonata
+  bundleIdPrefix: com.pocketyumi
   deploymentTarget:
     iOS: "15.0"
-
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "1.0"
-    CURRENT_PROJECT_VERSION: "1"
+    MARKETING_VERSION: "2.0"
+    CURRENT_PROJECT_VERSION: "2"
     TARGETED_DEVICE_FAMILY: "1"
     ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
-
 targets:
-  PocketKonata:
+  PocketYumi:
     type: application
     platform: iOS
-
     sources:
-      - path: .
+      - path: PocketYumi
         excludes:
-          - .github/**
-          - Support/Info.plist
-
+          - "Resources/**"
+      - path: PocketYumi/Resources
+        buildPhase: resources
     info:
       path: Support/Info.plist
       properties:
-        CFBundleDisplayName: Pocket Konata
-        CFBundleName: Pocket Konata
+        CFBundleDisplayName: Pocket Yumi
+        CFBundleName: Pocket Yumi
         LSRequiresIPhoneOS: true
         UILaunchScreen: {}
-        UIRequiredDeviceCapabilities:
-          - arm64
-        UISupportedInterfaceOrientations:
-          - UIInterfaceOrientationPortrait
+        UIRequiredDeviceCapabilities: [arm64]
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         ITSAppUsesNonExemptEncryption: false
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: false
-
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.pocketkonata.app
+        PRODUCT_BUNDLE_IDENTIFIER: com.pocketyumi.app
         GENERATE_INFOPLIST_FILE: NO

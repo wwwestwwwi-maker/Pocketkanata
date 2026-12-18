@@ -1,8 +1,7 @@
 import UIKit
 
-/// Procedurally drawn textures for the face and effects.
 enum Draw {
-    private static let ink = UIColor(red: 0.13, green: 0.11, blue: 0.24, alpha: 1)
+    private static let ink = UIColor(red: 0.27, green: 0.16, blue: 0.30, alpha: 1)
     private static let rgb = CGColorSpaceCreateDeviceRGB()
 
     // MARK: Eyes (256x256)
@@ -19,50 +18,39 @@ enum Draw {
 
             switch style {
             case .open:
+                let eyeRect = CGRect(x: 34, y: 40, width: 188, height: 196)
                 c.saveGState()
-                UIBezierPath(ovalIn: CGRect(x: 22, y: 50, width: 212, height: 175)).addClip()
-                c.clip(to: CGRect(x: 0, y: 96, width: 256, height: 200))
-                UIColor(white: 0.99, alpha: 1).setFill()
-                c.fill(CGRect(x: 0, y: 0, width: 256, height: 256))
-
-                // iris with gradient
-                c.saveGState()
-                UIBezierPath(ovalIn: CGRect(x: 58, y: 50, width: 144, height: 185)).addClip()
+                UIBezierPath(ovalIn: eyeRect).addClip()
                 let cols: [CGColor] = [
-                    UIColor(red: 0.10, green: 0.42, blue: 0.20, alpha: 1).cgColor,
-                    UIColor(red: 0.55, green: 0.86, blue: 0.45, alpha: 1).cgColor
+                    UIColor(red: 0.80, green: 0.36, blue: 0.14, alpha: 1).cgColor,
+                    UIColor(red: 1.00, green: 0.84, blue: 0.38, alpha: 1).cgColor
                 ]
                 if let grad = CGGradient(colorsSpace: rgb, colors: cols as CFArray, locations: [0, 1]) {
-                    c.drawLinearGradient(grad, start: CGPoint(x: 0, y: 60), end: CGPoint(x: 0, y: 230), options: [])
+                    c.drawLinearGradient(grad, start: CGPoint(x: 0, y: 40), end: CGPoint(x: 0, y: 236), options: [])
                 }
-                c.restoreGState()
-
-                // pupil
-                UIColor(red: 0.04, green: 0.24, blue: 0.12, alpha: 1).setFill()
-                UIBezierPath(ovalIn: CGRect(x: 98, y: 108, width: 66, height: 92)).fill()
-                // soft shadow under lid
-                UIColor(white: 0, alpha: 0.18).setFill()
-                c.fill(CGRect(x: 0, y: 96, width: 256, height: 26))
-                // highlights
+                UIColor(red: 0.30, green: 0.12, blue: 0.14, alpha: 1).setFill()
+                UIBezierPath(ovalIn: CGRect(x: 92, y: 84, width: 76, height: 112)).fill()
                 UIColor.white.setFill()
-                UIBezierPath(ovalIn: CGRect(x: 74, y: 112, width: 42, height: 42)).fill()
-                UIBezierPath(ovalIn: CGRect(x: 148, y: 172, width: 24, height: 24)).fill()
-                UIBezierPath(ovalIn: CGRect(x: 126, y: 190, width: 12, height: 12)).fill()
+                UIBezierPath(ovalIn: CGRect(x: 66, y: 62, width: 60, height: 60)).fill()
+                UIBezierPath(ovalIn: CGRect(x: 150, y: 150, width: 28, height: 28)).fill()
+                UIBezierPath(ovalIn: CGRect(x: 128, y: 178, width: 14, height: 14)).fill()
                 c.restoreGState()
 
-                // upper lid (thick, half-lidded look)
                 ink.setStroke()
+                let ring = UIBezierPath(ovalIn: eyeRect)
+                ring.lineWidth = 9
+                ring.stroke()
                 let lid = UIBezierPath()
-                lid.lineWidth = 24
+                lid.lineWidth = 20
                 lid.lineCapStyle = .round
-                lid.move(to: CGPoint(x: 18, y: 104))
-                lid.addQuadCurve(to: CGPoint(x: 240, y: 92), controlPoint: CGPoint(x: 128, y: 84))
+                lid.move(to: CGPoint(x: 24, y: 112))
+                lid.addQuadCurve(to: CGPoint(x: 232, y: 100), controlPoint: CGPoint(x: 120, y: 12))
                 lid.stroke()
                 let lash = UIBezierPath()
-                lash.lineWidth = 12
+                lash.lineWidth = 11
                 lash.lineCapStyle = .round
-                lash.move(to: CGPoint(x: 22, y: 100))
-                lash.addLine(to: CGPoint(x: 6, y: 76))
+                lash.move(to: CGPoint(x: 30, y: 98))
+                lash.addLine(to: CGPoint(x: 10, y: 72))
                 lash.stroke()
 
             case .closed:
@@ -70,14 +58,14 @@ enum Draw {
                 let p = UIBezierPath()
                 p.lineWidth = 15
                 p.lineCapStyle = .round
-                p.move(to: CGPoint(x: 34, y: 120))
-                p.addQuadCurve(to: CGPoint(x: 222, y: 120), controlPoint: CGPoint(x: 128, y: 178))
+                p.move(to: CGPoint(x: 34, y: 128))
+                p.addQuadCurve(to: CGPoint(x: 222, y: 128), controlPoint: CGPoint(x: 128, y: 186))
                 p.stroke()
                 let lash = UIBezierPath()
                 lash.lineWidth = 11
                 lash.lineCapStyle = .round
-                lash.move(to: CGPoint(x: 38, y: 124))
-                lash.addLine(to: CGPoint(x: 18, y: 102))
+                lash.move(to: CGPoint(x: 38, y: 132))
+                lash.addLine(to: CGPoint(x: 18, y: 110))
                 lash.stroke()
 
             case .happy:
@@ -85,8 +73,8 @@ enum Draw {
                 let p = UIBezierPath()
                 p.lineWidth = 16
                 p.lineCapStyle = .round
-                p.move(to: CGPoint(x: 34, y: 168))
-                p.addQuadCurve(to: CGPoint(x: 222, y: 168), controlPoint: CGPoint(x: 128, y: 62))
+                p.move(to: CGPoint(x: 34, y: 170))
+                p.addQuadCurve(to: CGPoint(x: 222, y: 170), controlPoint: CGPoint(x: 128, y: 64))
                 p.stroke()
             }
         }
@@ -96,7 +84,7 @@ enum Draw {
 
     static func mouth(_ style: MouthStyle) -> UIImage {
         let size = CGSize(width: 256, height: 128)
-        let pink = UIColor(red: 0.93, green: 0.50, blue: 0.55, alpha: 1)
+        let pink = UIColor(red: 0.93, green: 0.45, blue: 0.52, alpha: 1)
         return UIGraphicsImageRenderer(size: size).image { ctx in
             let c = ctx.cgContext
             c.setLineCap(.round)
@@ -162,7 +150,7 @@ enum Draw {
         let size = CGSize(width: 128, height: 128)
         return UIGraphicsImageRenderer(size: size).image { ctx in
             let cols: [CGColor] = [
-                UIColor(red: 1.0, green: 0.45, blue: 0.55, alpha: 0.55).cgColor,
+                UIColor(red: 1.0, green: 0.45, blue: 0.55, alpha: 0.6).cgColor,
                 UIColor(red: 1.0, green: 0.45, blue: 0.55, alpha: 0.0).cgColor
             ]
             if let g = CGGradient(colorsSpace: rgb, colors: cols as CFArray, locations: [0, 1]) {
@@ -172,19 +160,11 @@ enum Draw {
         }
     }
 
-    static func mole() -> UIImage {
-        let size = CGSize(width: 32, height: 32)
-        return UIGraphicsImageRenderer(size: size).image { _ in
-            ink.setFill()
-            UIBezierPath(ovalIn: CGRect(x: 4, y: 4, width: 24, height: 24)).fill()
-        }
-    }
-
     static func shadow() -> UIImage {
         let size = CGSize(width: 256, height: 256)
         return UIGraphicsImageRenderer(size: size).image { ctx in
             let cols: [CGColor] = [
-                UIColor(white: 0, alpha: 0.38).cgColor,
+                UIColor(white: 0, alpha: 0.35).cgColor,
                 UIColor(white: 0, alpha: 0.0).cgColor
             ]
             if let g = CGGradient(colorsSpace: rgb, colors: cols as CFArray, locations: [0, 1]) {
@@ -221,19 +201,10 @@ enum Draw {
         }
     }
 
-    static func emoji(_ s: String) -> UIImage {
-        let size = CGSize(width: 160, height: 160)
-        return UIGraphicsImageRenderer(size: size).image { _ in
-            let attrs: [NSAttributedString.Key: Any] = [.font: UIFont.systemFont(ofSize: 120)]
-            let str = NSString(string: s)
-            let sz = str.size(withAttributes: attrs)
-            str.draw(at: CGPoint(x: (size.width - sz.width) / 2, y: (size.height - sz.height) / 2), withAttributes: attrs)
-        }
-    }
-
+    /// Star outline path (y up, for SCNShape).
     static func starPath(radius: CGFloat) -> UIBezierPath {
         let p = UIBezierPath()
-        let inner = radius * 0.45
+        let inner = radius * 0.48
         for i in 0..<10 {
             let r = i % 2 == 0 ? radius : inner
             let a = CGFloat(i) * .pi / 5 - .pi / 2

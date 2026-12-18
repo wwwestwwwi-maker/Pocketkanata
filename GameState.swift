@@ -1,13 +1,18 @@
 import Foundation
 import SwiftUI
 
+enum Brand {
+    static let game = "Pocket Yumi"
+    static let girl = "Юми"
+}
+
 // MARK: - Rates (per second)
 
 enum Rates {
-    static let satiety = 1.0 / 21600.0   // empty in 6h
-    static let energy = 1.0 / 36000.0    // empty in 10h
-    static let hygiene = 1.0 / 28800.0   // empty in 8h
-    static let fun = 1.0 / 18000.0       // empty in 5h
+    static let satiety = 1.0 / 10800.0   // empty in 3h
+    static let energy = 1.0 / 21600.0    // empty in 6h
+    static let hygiene = 1.0 / 14400.0   // empty in 4h
+    static let fun = 1.0 / 9000.0        // empty in 2.5h
     static let sleepGain = 1.0 / 180.0   // full sleep takes 3 min
 }
 
@@ -21,7 +26,7 @@ enum ItemKind: String, CaseIterable, Identifiable {
         case .food: return "Еда"
         case .outfit: return "Одежда"
         case .accessory: return "Аксессуары"
-        case .background: return "Фоны"
+        case .background: return "Комната"
         }
     }
 }
@@ -29,7 +34,7 @@ enum ItemKind: String, CaseIterable, Identifiable {
 struct Item: Identifiable, Hashable {
     let id: String
     let name: String
-    let emoji: String
+    let emoji: String      // used only for non-food items
     let price: Int
     let kind: ItemKind
     var food: Double = 0
@@ -38,25 +43,37 @@ struct Item: Identifiable, Hashable {
 
 enum Catalog {
     static let items: [Item] = [
-        Item(id: "food_rice", name: "Рисовый шарик", emoji: "🍙", price: 0, kind: .food, food: 0.12),
-        Item(id: "food_cornet", name: "Шоколадный корнет", emoji: "🥐", price: 10, kind: .food, food: 0.30, fun: 0.10),
-        Item(id: "food_ramune", name: "Рамунэ", emoji: "🥤", price: 8, kind: .food, food: 0.15, fun: 0.10),
-        Item(id: "food_pizza", name: "Пицца", emoji: "🍕", price: 18, kind: .food, food: 0.50, fun: 0.05),
-        Item(id: "food_cake", name: "Тортик", emoji: "🍰", price: 25, kind: .food, food: 0.35, fun: 0.25),
+        Item(id: "food_rice", name: "Онигири", emoji: "", price: 0, kind: .food, food: 0.12),
+        Item(id: "food_cornet", name: "Шоколадный корнет", emoji: "", price: 10, kind: .food, food: 0.30, fun: 0.10),
+        Item(id: "food_ramune", name: "Рамунэ", emoji: "", price: 8, kind: .food, food: 0.15, fun: 0.10),
+        Item(id: "food_donut", name: "Пончик", emoji: "", price: 12, kind: .food, food: 0.25, fun: 0.15),
+        Item(id: "food_pizza", name: "Пицца", emoji: "", price: 18, kind: .food, food: 0.50, fun: 0.05),
+        Item(id: "food_cake", name: "Тортик", emoji: "", price: 25, kind: .food, food: 0.35, fun: 0.25),
 
         Item(id: "outfit_school", name: "Школьная форма", emoji: "🎒", price: 0, kind: .outfit),
         Item(id: "outfit_sport", name: "Спортивка", emoji: "🏃", price: 100, kind: .outfit),
+        Item(id: "outfit_sailor", name: "Летняя матроска", emoji: "⚓️", price: 180, kind: .outfit),
         Item(id: "outfit_pajama", name: "Пижама", emoji: "🌙", price: 150, kind: .outfit),
         Item(id: "outfit_hoodie", name: "Худи", emoji: "🧥", price: 200, kind: .outfit),
+        Item(id: "outfit_dress", name: "Жёлтое платье", emoji: "👗", price: 220, kind: .outfit),
+        Item(id: "outfit_yukata", name: "Юката", emoji: "🎐", price: 260, kind: .outfit),
+        Item(id: "outfit_witch", name: "Костюм ведьмочки", emoji: "🔮", price: 300, kind: .outfit),
 
-        Item(id: "acc_headphones", name: "Наушники", emoji: "🎧", price: 80, kind: .accessory),
-        Item(id: "acc_catears", name: "Кошачьи ушки", emoji: "🐱", price: 120, kind: .accessory),
+        Item(id: "acc_bow", name: "Бантик", emoji: "🎀", price: 50, kind: .accessory),
         Item(id: "acc_star", name: "Звёздочка-заколка", emoji: "⭐️", price: 60, kind: .accessory),
         Item(id: "acc_glasses", name: "Очки", emoji: "👓", price: 70, kind: .accessory),
+        Item(id: "acc_headphones", name: "Наушники", emoji: "🎧", price: 80, kind: .accessory),
+        Item(id: "acc_flower", name: "Цветок", emoji: "🌸", price: 90, kind: .accessory),
+        Item(id: "acc_scarf", name: "Шарфик", emoji: "🧣", price: 100, kind: .accessory),
+        Item(id: "acc_backpack", name: "Рюкзачок", emoji: "🎒", price: 110, kind: .accessory),
+        Item(id: "acc_catears", name: "Кошачьи ушки", emoji: "🐱", price: 120, kind: .accessory),
+        Item(id: "acc_witchhat", name: "Шляпа ведьмы", emoji: "🧙‍♀️", price: 200, kind: .accessory),
+        Item(id: "acc_crown", name: "Корона", emoji: "👑", price: 250, kind: .accessory),
 
-        Item(id: "bg_class", name: "Класс", emoji: "🏫", price: 0, kind: .background),
-        Item(id: "bg_room", name: "Комната", emoji: "🛋️", price: 150, kind: .background),
-        Item(id: "bg_sunset", name: "Закат", emoji: "🌇", price: 150, kind: .background)
+        Item(id: "bg_pink", name: "Розовая комната", emoji: "🌷", price: 0, kind: .background),
+        Item(id: "bg_mint", name: "Мятная комната", emoji: "🍃", price: 150, kind: .background),
+        Item(id: "bg_sunset", name: "Закатная комната", emoji: "🌇", price: 150, kind: .background),
+        Item(id: "bg_night", name: "Ночная комната", emoji: "🌌", price: 180, kind: .background)
     ]
 
     static func items(of kind: ItemKind) -> [Item] { items.filter { $0.kind == kind } }
@@ -76,6 +93,9 @@ struct SaveData: Codable {
     var outfit: String
     var accessories: [String]
     var background: String
+    var musicOn: Bool
+    var sfxOn: Bool
+    var notifOn: Bool
     var lastSave: Date
 }
 
@@ -86,17 +106,20 @@ final class GameState: ObservableObject {
     @Published var energy = 0.85
     @Published var hygiene = 0.85
     @Published var fun = 0.85
-    @Published var coins = 50
+    @Published var coins = 60
     @Published var isSleeping = false
     @Published var inventory: [String: Int] = ["food_cornet": 1]
-    @Published var owned: Set<String> = ["outfit_school", "bg_class"]
+    @Published var owned: Set<String> = ["outfit_school", "bg_pink"]
     @Published var outfit = "outfit_school"
     @Published var accessories: Set<String> = []
-    @Published var background = "bg_class"
+    @Published var background = "bg_pink"
+    @Published var musicOn = true
+    @Published var sfxOn = true
+    @Published var notifOn = true
 
     private var lastTick = Date()
     private var timer: Timer?
-    private let saveKey = "pk.save.v1"
+    private let saveKey = "pk.save.v2"
     private var saveCounter = 0
 
     init() {
@@ -106,8 +129,6 @@ final class GameState: ObservableObject {
             self?.tick()
         }
     }
-
-    // MARK: Derived
 
     var mood: Mood {
         if isSleeping { return .sleeping }
@@ -189,7 +210,6 @@ final class GameState: ObservableObject {
         return true
     }
 
-    /// Returns false if Konata refuses to sleep (not tired enough).
     func setSleeping(_ on: Bool) -> Bool {
         if on {
             guard energy < 0.95 else { return false }
@@ -238,7 +258,8 @@ final class GameState: ObservableObject {
         let s = SaveData(satiety: satiety, energy: energy, hygiene: hygiene, fun: fun,
                          coins: coins, isSleeping: isSleeping, inventory: inventory,
                          owned: Array(owned), outfit: outfit, accessories: Array(accessories),
-                         background: background, lastSave: Date())
+                         background: background, musicOn: musicOn, sfxOn: sfxOn, notifOn: notifOn,
+                         lastSave: Date())
         if let d = try? JSONEncoder().encode(s) {
             UserDefaults.standard.set(d, forKey: saveKey)
         }
@@ -258,6 +279,9 @@ final class GameState: ObservableObject {
         outfit = s.outfit
         accessories = Set(s.accessories)
         background = s.background
+        musicOn = s.musicOn
+        sfxOn = s.sfxOn
+        notifOn = s.notifOn
         lastTick = s.lastSave
         tick()
     }
