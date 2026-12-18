@@ -4,24 +4,42 @@ final class SoundPlayer {
     static let shared = SoundPlayer()
 
     private var players: [AVAudioPlayer] = []
-    private var data: Data?
+    private let soundData: Data?
 
     private init() {
-        try? AVAudioSession.sharedInstance().setCategory(.playback, options: [.mixWithOthers])
-        try? AVAudioSession.sharedInstance().setActive(true)
+        // Use the device speaker and allow other app audio to continue.
+        let session = AVAudioSession.sharedInstance()
+        do {
+            try session.setCategory(.playback, mode: .default, options: [.mixWithOthers, .defaultToSpeaker])
+            try session.setActive(true)
+        } catch {
+            print("Audio session setup failed: \(error)")
+        }
+
         if let url = Bundle.main.url(forResource: "popue", withExtension: "mp3") {
-            data = try? Data(contentsOf: url)
+            soundData = try? Data(contentsOf: url)
+        } else {
+            soundData = nil
+            print("Missing bundled audio: popue.mp3")
         }
     }
 
-    /// Plays the "popue" sound. Overlapping taps play over each other.
     func play() {
-        guard let data = data else { return }
+        guard let soundData else {
+            print("Cannot play tap sound: popue.mp3 was not bundled")
+            return
+        }
+
         players.removeAll { !$0.isPlaying }
-        if let p = try? AVAudioPlayer(data: data) {
-            p.prepareToPlay()
-            p.play()
-            players.append(p)
+        do {
+            let player = try AVAudioPlayer(data: soundData)
+            player.volume = 1.0
+            player.prepareToPlay()
+            if player.play() {
+                players.append(player)
+            }
+        } catch {
+            print("Tap sound playback failed: \(error)")
         }
     }
 }

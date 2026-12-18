@@ -583,14 +583,17 @@ final class KonataScene: NSObject, ObservableObject {
 
     func tap() {
         flash(eye: .happy, mouth: .happyOpen, duration: 0.9)
-        let up = SCNAction.moveBy(x: 0, y: 0.5, z: 0, duration: 0.17)
+        // Always start the bounce from the neutral position. Repeated taps used
+        // to interrupt moveBy actions halfway through and accumulate vertical offset.
+        root.removeAction(forKey: "tap")
+        root.position = SCNVector3(root.position.x, 0, root.position.z)
+        let up = SCNAction.moveTo(y: 0.42, duration: 0.16)
         up.timingMode = .easeOut
-        let down = SCNAction.moveBy(x: 0, y: -0.5, z: 0, duration: 0.2)
+        let down = SCNAction.moveTo(y: 0, duration: 0.19)
         down.timingMode = .easeIn
         let s1 = SCNAction.scale(to: 1.07, duration: 0.17)
         let s2 = SCNAction.scale(to: 0.94, duration: 0.1)
         let s3 = SCNAction.scale(to: 1.0, duration: 0.12)
-        root.removeAction(forKey: "tap")
         root.runAction(.sequence([.group([up, s1]), down, s2, s3]), forKey: "tap")
         wiggle()
         if !sleeping { vPose(hold: 0.8) }
